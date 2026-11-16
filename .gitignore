@@ -1,0 +1,16 @@
+# Virtual Env
+.venv/
+
+# Python Cache Files
+__pycache__/
+*.pyc
+
+# Jupyter Notebook Checkpoints
+.ipnyb_checkpoints/
+
+# Data files
+data/raw/
+!data/raw/.gitkeep
+
+data/processed/
+!data/processed/.gitkeep
