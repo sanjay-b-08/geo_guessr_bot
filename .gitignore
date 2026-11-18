@@ -1,17 +1,14 @@
-# Virtual Env
 .venv/
-
-# Python Cache Files
 __pycache__/
 *.pyc
+.ipynb_checkpoints/
 
-# Jupyter Notebook Checkpoints
-.ipnyb_checkpoints/
-
-# Data files
+# Ignore large raw datasets
 data/raw/*
 !data/raw/.gitkeep
+!data/raw/country_boundaries_50m/
+
+# Ignore large processed datasets
 data/processed/*
 !data/processed/.gitkeep
-
-
+!data/processed/v1_metadata.csv

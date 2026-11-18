@@ -1,6 +1,5 @@
-Dependencies:
-- datasets
-- pandas
-- matplotlib
-- pillow
-- geopandas
+datasets
+pandas
+matplotlib
+pillow
+geopandas

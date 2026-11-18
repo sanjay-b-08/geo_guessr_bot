@@ -372,12 +372,167 @@ v1_counts = (
     .sort_values(ascending=False)
 )
 
-print("\nSTRICT V1 DATASET:")
-print("Total images:", len(v1_data))
-print("Number of countries:", v1_data["ADMIN"].nunique())
+#print("\nSTRICT V1 DATASET:")
+#print("Total images:", len(v1_data))
+#print("Number of countries:", v1_data["ADMIN"].nunique())
 
-print("\nIMAGES PER COUNTRY:")
-print(v1_counts)
+#print("\nIMAGES PER COUNTRY:")
+#print(v1_counts)
 
-print("\nSMALLEST COUNTRY CLASS:")
-print(v1_counts.idxmin(), "-", v1_counts.min(), "images")
+#print("\nSMALLEST COUNTRY CLASS:")
+#print(v1_counts.idxmin(), "-", v1_counts.min(), "images")
+
+
+# Add image metadata to our V1 dataset
+v1_data = v1_data.merge(
+    image_data[
+        ["id", "sequence", "width", "height", "is_pano", "captured_at"]
+    ],
+    on="id",
+    how="left",
+    validate="one_to_one"
+)
+
+# Examine image sequences
+# print("\nSEQUENCE STATISTICS:")
+# print("Total images:", len(v1_data))
+# print("Unique sequences:", v1_data["sequence"].nunique())
+# print("Missing sequence values:", v1_data["sequence"].isna().sum())
+
+sequence_counts = v1_data.groupby("sequence").size()
+
+#print("Average images per sequence:", round(sequence_counts.mean(), 2))
+#print("Largest sequence:", sequence_counts.max())
+
+# Examine image dimensions
+#print("\nIMAGE DIMENSIONS:")
+#print(v1_data[["width", "height"]].describe())
+
+# Examine panorama counts
+#print("\nPANORAMA COUNTS:")
+#print(v1_data["is_pano"].value_counts(dropna=False))
+
+# Display the 10 largest sequences
+#print("\n10 LARGEST SEQUENCES:")
+#print(sequence_counts.sort_values(ascending=False).head(10))
+
+
+# Check whether sequences contain multiple country labels
+sequence_country_counts = v1_data.groupby("sequence")["ADMIN"].nunique()
+
+multi_country_sequences = sequence_country_counts[
+    sequence_country_counts > 1
+]
+
+#print("\nCROSS-COUNTRY SEQUENCE CHECK:")
+#print("Sequences spanning multiple countries:", len(multi_country_sequences))
+
+if len(multi_country_sequences) > 0:
+    #print("\nDetails:")
+    for sequence in multi_country_sequences.index:
+        countries = v1_data.loc[
+            v1_data["sequence"] == sequence, "ADMIN"
+        ].value_counts()
+
+        #print(f"\nSequence: {sequence}")
+        #print(countries)
+
+# Examine panorama distribution by country
+panorama_by_country = v1_data.groupby("ADMIN")["is_pano"].agg(
+    total_images="count",
+    panoramas="sum"
+)
+
+panorama_by_country["panorama_percentage"] = (
+    panorama_by_country["panoramas"]
+    / panorama_by_country["total_images"]
+    * 100
+)
+
+#print("\nPANORAMA DISTRIBUTION BY COUNTRY:")
+#print(
+#    panorama_by_country
+#    .sort_values("panorama_percentage", ascending=False)
+#    .round(2)
+#)
+
+
+# Count regular (non-panorama) images per country
+regular_by_country = (
+    v1_data[v1_data["is_pano"] == False]
+    .groupby("ADMIN")
+    .size()
+    .sort_values()
+)
+
+#print("\nREGULAR IMAGES PER COUNTRY:")
+#print(regular_by_country)
+
+#print("\nSUMMARY:")
+#print("Total regular images:", regular_by_country.sum())
+#print("Countries:", len(regular_by_country))
+#print("Fewest images in a country:", regular_by_country.min())
+
+
+# Display sample regular images and panoramas
+
+# Load the dataset with images available
+image_dataset = load_dataset(
+    "Reubencf/streetview-global",
+    split="train"
+)
+
+fig, axes = plt.subplots(2, 3, figsize=(15, 8))
+
+# Select three regular images and three panoramas
+regular_samples = v1_data[v1_data["is_pano"] == False].head(3)
+panorama_samples = v1_data[v1_data["is_pano"] == True].head(3)
+
+for i, (_, row) in enumerate(regular_samples.iterrows()):
+    image = image_dataset[
+        image_dataset["id"].index(row["id"])
+    ]["image"]
+
+    axes[0, i].imshow(image)
+    axes[0, i].set_title(f"Regular: {row['ADMIN']}")
+    axes[0, i].axis("off")
+
+for i, (_, row) in enumerate(panorama_samples.iterrows()):
+    image = image_dataset[
+        image_dataset["id"].index(row["id"])
+    ]["image"]
+
+    axes[1, i].imshow(image)
+    axes[1, i].set_title(f"Panorama: {row['ADMIN']}")
+    axes[1, i].axis("off")
+
+#plt.tight_layout()
+#plt.show()
+
+
+##### Create the V1 dataset (regular images only) #####
+
+v1_regular = v1_data[v1_data["is_pano"] == False].copy()
+
+# Keep only the columns needed for training and dataset management
+v1_regular = v1_regular[
+    ["id", "ADMIN", "sequence", "width", "height", "captured_at"]
+]
+
+#print("\nFINAL V1 DATASET:")
+#print("Total images:", len(v1_regular))
+#print("Number of countries:", v1_regular["ADMIN"].nunique())
+#print("Unique sequences:", v1_regular["sequence"].nunique())
+
+#print("\nIMAGES PER COUNTRY:")
+#print(v1_regular["ADMIN"].value_counts().sort_values())
+
+# Save the V1 metadata
+v1_regular.to_csv(
+    "../data/processed/v1_metadata.csv",
+    index=False
+)
+
+print("\nSaved V1 metadata to data/processed/v1_metadata.csv")
+
+
