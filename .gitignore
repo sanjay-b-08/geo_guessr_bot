@@ -12,3 +12,6 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 !data/processed/v1_metadata.csv
+!data/processed/train.csv
+!data/processed/validation.csv
+!data/processed/test.csv
