@@ -73,23 +73,18 @@ def main():
         num_workers=0
     )
 
-    feature_extractor = nn.Sequential(*list(model.children())[:-1])
-    feature_extractor.eval()
-
     all_predictions = []
     all_labels = []
 
+    model.eval()
+
     with torch.no_grad():
         for images, labels in val_loader:
-            features = feature_extractor(images)
-            features = torch.flatten(features, start_dim=1)
-
-            outputs = model.fc(features)
+            outputs = model(images)
             predictions = outputs.argmax(dim=1)
 
             all_predictions.extend(predictions.tolist())
             all_labels.extend(labels.tolist())
-
 
     class_names = [
         idx_to_class[i]
@@ -177,10 +172,7 @@ def main():
         image, label = val_dataset[index]
 
         with torch.no_grad():
-            features = feature_extractor(image.unsqueeze(0))
-            features = torch.flatten(features, start_dim=1)
-
-            outputs = model.fc(features)
+            outputs = model(image.unsqueeze(0))
             probabilities = torch.softmax(outputs, dim=1)
 
             top_probabilities, top_indices = probabilities.topk(5, dim=1)
@@ -257,7 +249,7 @@ def main():
     plt.tight_layout()
 
     plt.savefig(
-        "../data/processed/normalized_validation_confusion_matrix.png",
+        "../data/processed/normalized_validation_confusion_matrix_layer4.png",
         dpi=200
     )
 

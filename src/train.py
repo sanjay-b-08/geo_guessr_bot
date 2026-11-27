@@ -15,7 +15,7 @@ model = models.resnet18(weights=weights)
 for param in model.parameters():
     param.requires_grad = False
 
-# Unfreeze the final ResNet block
+# Unfreeze the final ResNet layer (Layer 4)
 for param in model.layer4.parameters():
     param.requires_grad = True
 
@@ -24,13 +24,8 @@ model.fc = nn.Linear(512, 25)
 
 assert len(class_to_index) == 25
 
-""" for name, param in model.named_parameters():
-    if param.requires_grad:
-        # These are the trainable parameters in the new layer
-        print(name) """
-
 """ Adam: optimization algorithm to adjust weights & reduce loss
-lr: learning rate (how much to adjust weights by) """
+lr: learning rate (how much to adjust weights by) --> Layer4 + FC yields most accuracy"""
 optimizer = torch.optim.Adam([
     {"params": model.layer4.parameters(), "lr": 0.00001},
     {"params": model.fc.parameters(), "lr": 0.001}
@@ -42,7 +37,6 @@ def train_one_epoch(model, train_loader, criterion, optimizer):
     model.bn1.eval()
     model.layer1.eval()
     model.layer2.eval()
-    model.layer3.eval()
 
     total_loss = 0
 
@@ -85,28 +79,6 @@ def eval(model, data_loader, criterion):
     accuracy = correct / total
 
     return avg_loss, accuracy
-
-# need help understanding lowkey
-def extract_features(model, data_loader):
-    model.eval()
-
-    feature_extractor = nn.Sequential(*list(model.children())[:-1]) # Remove the last layer (classifier)
-
-    all_features = []
-    all_labels = []
-
-    with torch.no_grad():
-        for images, labels in data_loader:
-            features = feature_extractor(images)
-            features = torch.flatten(features, start_dim=1)
-
-            all_features.append(features)
-            all_labels.append(labels)
-
-    all_features = torch.cat(all_features)
-    all_labels = torch.cat(all_labels)
-
-    return all_features, all_labels
 
 def main():
     # Load metadata
@@ -180,7 +152,7 @@ def main():
                     "model_state_dict": model.state_dict(),
                     "class_to_index": class_to_index,
                 },
-                checkpoint_dir / "best_model_finetuned.pth"
+                checkpoint_dir / "best_model_layer3_finetuned.pth"
             )
 
 if __name__ == "__main__":
