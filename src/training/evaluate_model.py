@@ -1,3 +1,4 @@
+
 import torch
 import torch.nn as nn
 from torchvision import models, transforms
@@ -8,16 +9,26 @@ from sklearn.metrics import confusion_matrix, classification_report, ConfusionMa
 from geoguessr_dataset import GeoGuessrDataset, class_to_index
 import matplotlib.pyplot as plt
 from collections import Counter
+from pathlib import Path
+
+
+# Define project paths
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+DATA_DIR = PROJECT_ROOT / "data" / "processed"
+MODEL_DIR = PROJECT_ROOT / "models"
+
 
 weights = models.ResNet18_Weights.DEFAULT
-model = models.resnet18(weights = weights)
+model = models.resnet18(weights=weights)
 
 # Replace the original 1,000-class layer with our 25-class layer
 model.fc = nn.Linear(512, 25)
 
 # Load our trained checkpoint
 checkpoint = torch.load(
-    "../models/best_model_finetuned.pth",
+    MODEL_DIR / "best_model_finetuned.pth",
+    map_location="cpu",
     weights_only=True
 )
 
@@ -34,10 +45,11 @@ idx_to_class = {
     for country, index in class_to_index.items()
 }
 
+
 def main():
     # Load validation metadata
     val_metadata = pd.read_csv(
-        "../data/processed/validation.csv"
+        DATA_DIR / "validation.csv"
     )
 
     # Load original image dataset
@@ -91,7 +103,7 @@ def main():
         for i in range(len(idx_to_class))
     ]
 
-        # Find specific prediction patterns
+    # Find specific prediction patterns
     canada_to_us = [
         i for i, (actual, predicted) in enumerate(
             zip(all_labels, all_predictions)
@@ -121,7 +133,7 @@ def main():
     print(f"South Africa predicted as Brazil: {len(south_africa_to_brazil)}")
     print(f"Correctly predicted Canada: {len(correct_canada)}")
 
-    # Display misclassified Canadian images
+    # Display correctly classified Canadian images
     fig, axes = plt.subplots(2, 5, figsize=(15, 7))
 
     for ax, index in zip(axes.flat, correct_canada[:10]):
@@ -135,16 +147,10 @@ def main():
         image = image.permute(1, 2, 0).numpy().clip(0, 1)
 
         ax.imshow(image)
-        ax.set_title(
-            "Correctly Classified Canadian Images: "
-        )
+        ax.set_title("Correctly Classified Canadian Image")
         ax.axis("off")
 
-    """ plt.suptitle("Canadian Images Correctly Classified")
-    plt.tight_layout()
-    plt.show() """
-
-        # Compare Canadian image sequences
+    # Compare Canadian image sequences
     misclassified_sequences = [
         val_dataset.metadata.iloc[i]["sequence"]
         for i in canada_to_us
@@ -155,7 +161,7 @@ def main():
         for i in correct_canada
     ]
 
-    # Get the six misclassified images from the largest sequence
+    # Get the misclassified images from the selected sequence
     target_sequence = "cm9t0t2ds45i16lcqu3y49"
 
     sequence_indices = [
@@ -198,15 +204,8 @@ def main():
 
     plt.suptitle("Canadian Misclassifications - Sequence Analysis")
     plt.tight_layout()
-    #plt.show()
 
     print(f"\nImages from selected sequence: {len(sequence_indices)}")
-
-    """ print("\nMisclassified Canadian Sequences:")
-    print(Counter(misclassified_sequences))
-
-    print("\nCorrectly Classified Canadian Sequences:")
-    print(Counter(correct_sequences)) """
 
     print("\nClassification Report:")
     print(classification_report(
@@ -227,9 +226,9 @@ def main():
         all_labels,
         all_predictions,
         labels=list(range(len(class_names))),
-        normalize='true'
+        normalize="true"
     )
-    
+
     fig, ax = plt.subplots(figsize=(16, 14))
 
     display = ConfusionMatrixDisplay(
@@ -249,11 +248,10 @@ def main():
     plt.tight_layout()
 
     plt.savefig(
-        "../data/processed/normalized_validation_confusion_matrix_layer4.png",
+        DATA_DIR / "normalized_validation_confusion_matrix_layer4.png",
         dpi=200
     )
 
-    #plt.show()
 
 if __name__ == "__main__":
     main()

@@ -12,6 +12,12 @@ from sklearn.metrics import (
 )
 from geoguessr_dataset import GeoGuessrDataset
 import matplotlib.pyplot as plt
+from pathlib import Path
+
+# Set project paths
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = PROJECT_ROOT / "data" / "processed"
+MODEL_DIR = PROJECT_ROOT / "models"
 
 # Load pretrained ResNet18 architecture
 weights = models.ResNet18_Weights.DEFAULT
@@ -22,7 +28,8 @@ model.fc = nn.Linear(512, 25)
 
 # Load our selected Layer4 + FC checkpoint
 checkpoint = torch.load(
-    "../models/best_model_finetuned.pth",
+    MODEL_DIR / "best_model_finetuned.pth",
+    map_location="cpu",
     weights_only=True
 )
 
@@ -41,7 +48,7 @@ idx_to_class = {
 def main():
     # Load test metadata
     test_metadata = pd.read_csv(
-        "../data/processed/test.csv"
+        DATA_DIR / "test.csv"
     )
 
     # Load original image dataset
@@ -143,7 +150,7 @@ def main():
     plt.tight_layout()
 
     plt.savefig(
-        "../data/processed/normalized_test_confusion_matrix_layer4.png",
+        DATA_DIR / "normalized_test_confusion_matrix_layer4.png",
         dpi=200
     )
 

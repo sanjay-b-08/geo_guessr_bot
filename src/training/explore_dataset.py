@@ -1,12 +1,23 @@
+
+from pathlib import Path
 from datasets import load_dataset, load_dataset_builder
 import matplotlib.pyplot as plt
 import geopandas as gp
+
+# Set project paths
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+RAW_DIR = PROJECT_ROOT / "data" / "raw"
+DATA_DIR = PROJECT_ROOT / "data" / "processed"
 
 # Identify Dataset (On Huggingface, the dataset is called Reubencf/streetview-global)
 dataset_name = "Reubencf/streetview-global"
 
 # Path to country boundary Shapefile
-shapefile_path = "../data/raw/country_boundaries_50m/ne_50m_admin_0_countries.shp"
+shapefile_path = (
+    RAW_DIR
+    / "country_boundaries_50m"
+    / "ne_50m_admin_0_countries.shp"
+)
 
 # Load dataset info
 data_builder = load_dataset_builder(dataset_name)
@@ -62,8 +73,8 @@ valid_coordinates = [
 #print("Valid coordinates:", sum(valid_coordinates))
 #print("Invalid coordinates:", len(metadata) - sum(valid_coordinates))
 
-plt.figure(figsize = (12,6))
-plt.scatter(longitudes, latitudes, s=2, alpha = 0.5)
+plt.figure(figsize=(12, 6))
+plt.scatter(longitudes, latitudes, s=2, alpha=0.5)
 
 plt.title("Geographic Distribution of Street View Images")
 plt.xlabel("Longitudes")
@@ -92,10 +103,10 @@ image_points = gp.GeoDataFrame(
 
 # Match each image point to the country polygon containing it
 matched = gp.sjoin(
-    image_points, # geometric points
-    countries[["ADMIN", "ISO_A3", "geometry"]], # country polygons
-    how="left", # keep all image points, even if not matched
-    predicate="within" # check if point is within polygon
+    image_points,  # geometric points
+    countries[["ADMIN", "ISO_A3", "geometry"]],  # country polygons
+    how="left",  # keep all image points, even if not matched
+    predicate="within"  # check if point is within polygon
 )
 
 # Add original region labels to our matched dataset
@@ -529,10 +540,8 @@ v1_regular = v1_regular[
 
 # Save the V1 metadata
 v1_regular.to_csv(
-    "../data/processed/v1_metadata.csv",
+    DATA_DIR / "v1_metadata.csv",
     index=False
 )
 
 print("\nSaved V1 metadata to data/processed/v1_metadata.csv")
-
-

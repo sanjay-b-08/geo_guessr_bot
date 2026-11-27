@@ -1,3 +1,4 @@
+
 import torch
 import torch.nn as nn
 from torchvision import models
@@ -7,6 +8,14 @@ from torch.utils.data import DataLoader
 from torchvision import transforms
 from geoguessr_dataset import GeoGuessrDataset, class_to_index
 from pathlib import Path
+
+
+# Define project paths
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+DATA_DIR = PROJECT_ROOT / "data" / "processed"
+MODEL_DIR = PROJECT_ROOT / "models"
+
 
 weights = models.ResNet18_Weights.DEFAULT
 model = models.resnet18(weights=weights)
@@ -31,8 +40,10 @@ optimizer = torch.optim.Adam([
     {"params": model.fc.parameters(), "lr": 0.001}
 ])
 
+
 def train_one_epoch(model, train_loader, criterion, optimizer):
     model.train()
+
     # Keep the frozen layers in evaluation mode
     model.bn1.eval()
     model.layer1.eval()
@@ -55,6 +66,7 @@ def train_one_epoch(model, train_loader, criterion, optimizer):
     avg_loss = total_loss / len(train_loader)
 
     return avg_loss
+
 
 def eval(model, data_loader, criterion):
     model.eval()
@@ -80,10 +92,11 @@ def eval(model, data_loader, criterion):
 
     return avg_loss, accuracy
 
+
 def main():
     # Load metadata
-    train_metadata = pd.read_csv("../data/processed/train.csv")
-    val_metadata = pd.read_csv("../data/processed/validation.csv")
+    train_metadata = pd.read_csv(DATA_DIR / "train.csv")
+    val_metadata = pd.read_csv(DATA_DIR / "validation.csv")
 
     # Load original images
     image_dataset = load_dataset(
@@ -128,20 +141,26 @@ def main():
 
     criterion = nn.CrossEntropyLoss()
 
-
     num_epochs = 10
 
-    checkpoint_dir = Path("../models")
-    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
     best_val_accuracy = 0.0
 
     for epoch in range(num_epochs):
-        train_loss = train_one_epoch(model, train_loader, criterion, optimizer)
-        val_loss, val_accuracy = eval(model, val_loader, criterion)
+        train_loss = train_one_epoch(
+            model, train_loader, criterion, optimizer
+        )
+
+        val_loss, val_accuracy = eval(
+            model, val_loader, criterion
+        )
 
         print(
-            f"Epoch [{epoch + 1}/{num_epochs}]\nTrain Loss: {train_loss:.4f}\nVal Loss: {val_loss:.4f}\nVal Accuracy: {val_accuracy:.2%}"
+            f"Epoch [{epoch + 1}/{num_epochs}]\n"
+            f"Train Loss: {train_loss:.4f}\n"
+            f"Val Loss: {val_loss:.4f}\n"
+            f"Val Accuracy: {val_accuracy:.2%}"
         )
 
         if val_accuracy > best_val_accuracy:
@@ -152,9 +171,9 @@ def main():
                     "model_state_dict": model.state_dict(),
                     "class_to_index": class_to_index,
                 },
-                checkpoint_dir / "best_model_layer3_finetuned.pth"
+                MODEL_DIR / "best_model_layer3_finetuned.pth"
             )
+
 
 if __name__ == "__main__":
     main()
-
