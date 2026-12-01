@@ -4,7 +4,7 @@ from torchvision import models, transforms
 from PIL import Image
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 MODEL_PATH = PROJECT_ROOT / "models" / "best_model_finetuned.pth"
 SAMPLE_IMAGE_PATH = PROJECT_ROOT / "sample_images" / "india.png"

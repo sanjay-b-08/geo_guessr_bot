@@ -1,6 +1,20 @@
-datasets
+# GeoGuessr AI project dependencies
+
+# Deep learning
+torch
+torchvision
+
+# Computer vision and image processing
+opencv-python
+Pillow
+mss
+
+# Data processing and machine learning
+numpy
 pandas
-matplotlib
-pillow
-geopandas
 scikit-learn
+geopandas
+matplotlib
+
+# Hugging Face dataset loading
+datasets

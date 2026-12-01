@@ -7,7 +7,7 @@ from torchvision import transforms
 from pathlib import Path
 
 # Set project paths
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data" / "processed"
 
 # Load V1 metadata
