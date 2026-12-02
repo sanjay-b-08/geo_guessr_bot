@@ -6,6 +6,7 @@ import pandas as pd
 from datasets import load_dataset
 from torch.utils.data import DataLoader
 from torchvision import transforms
+from PIL import Image
 from geoguessr_dataset import GeoGuessrDataset, class_to_index
 from pathlib import Path
 
@@ -33,12 +34,26 @@ model.fc = nn.Linear(512, 25)
 
 assert len(class_to_index) == 25
 
-""" Adam: optimization algorithm to adjust weights & reduce loss
-lr: learning rate (how much to adjust weights by) --> Layer4 + FC yields most accuracy"""
+
 optimizer = torch.optim.Adam([
     {"params": model.layer4.parameters(), "lr": 0.00001},
     {"params": model.fc.parameters(), "lr": 0.001}
 ])
+
+
+# Preserve the entire image while fitting it inside a 224x224 square
+def letterbox(image, size=224):
+    image = image.convert("RGB")
+    image.thumbnail((size, size), Image.Resampling.BILINEAR)
+
+    background = Image.new("RGB", (size, size), (0, 0, 0))
+
+    x = (size - image.width) // 2
+    y = (size - image.height) // 2
+
+    background.paste(image, (x, y))
+
+    return background
 
 
 def train_one_epoch(model, train_loader, criterion, optimizer):
@@ -48,6 +63,7 @@ def train_one_epoch(model, train_loader, criterion, optimizer):
     model.bn1.eval()
     model.layer1.eval()
     model.layer2.eval()
+    model.layer3.eval()
 
     total_loss = 0
 
@@ -104,10 +120,9 @@ def main():
         split="train"
     )
 
-    # Define image transformations
+    # Apply letterboxing and ImageNet normalization
     transform = transforms.Compose([
-        transforms.Resize(256),
-        transforms.CenterCrop(224),
+        transforms.Lambda(letterbox),
         transforms.ToTensor(),
         transforms.Normalize(
             mean=[0.485, 0.456, 0.406],
@@ -171,7 +186,7 @@ def main():
                     "model_state_dict": model.state_dict(),
                     "class_to_index": class_to_index,
                 },
-                MODEL_DIR / "best_model_layer3_finetuned.pth"
+                MODEL_DIR / "best_model_letterbox_layer4.pth"
             )
 
 
